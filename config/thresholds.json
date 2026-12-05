@@ -1,0 +1,16 @@
+{
+  "retention_days": 7,
+  "max_duckdb_mb": 2048,
+  "zscore_window": 20,
+  "zscore_warning": 2.5,
+  "zscore_critical": 3.5,
+  "reconciliation_tolerance_pct": 1.0,
+  "sla": {
+    "min_bitrate_kbps": 1500,
+    "max_rebuffer_ratio": 0.05,
+    "max_error_rate_pct": 2.0,
+    "min_lufs": -26.0,
+    "max_lufs": -12.0,
+    "max_sync_drift_ms": 80.0
+  }
+}

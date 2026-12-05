@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="theme-color" content="#020617">
+    <title>Pulse Centinel QC — Full HD Dual-Stage Broadcast Analyzer</title>
+    <style>
+        *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+        :root{--sidebar-width:236px;--vertical-bar-width:50px}
+        html{-webkit-text-size-adjust:100%;height:100%}
+        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f4f6fb;color:#0f172a;min-height:100vh}
+
+        .layout{display:flex;min-height:100vh;width:100%;position:relative}
+
+        /* ===== VERTICAL RAIL & SIDEBAR ===== */
+        .vertical-bar{position:fixed;top:0;left:0;width:var(--vertical-bar-width);height:100vh;background:#020617;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 0;box-shadow:2px 0 16px rgba(0,0,0,.18);transition:transform .28s ease}
+        .vertical-bar.hidden{transform:translateX(-100%)}
+        .vertical-bar .vlogo{font-size:18px;margin-bottom:4px;color:#facc15;font-weight:900}
+        .vertical-bar .vbrand-text{color:#facc15;font-size:7px;font-weight:800;letter-spacing:1px;writing-mode:vertical-lr;margin:6px 0}
+        .vertical-bar .vstatus-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px rgba(34,197,94,.6);margin:6px 0}
+        .vertical-bar .vbar-hamburger{background:rgba(255,255,255,.08);border:none;border-radius:8px;padding:6px;cursor:pointer;min-height:30px;min-width:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin-top:4px}
+        .vertical-bar .vbar-hamburger:hover{background:rgba(255,255,255,.16)}
+        .vertical-bar .vbar-hamburger span{display:block;width:15px;height:1.5px;background:#fff;border-radius:2px}
+
+        .sidebar{width:var(--sidebar-width);height:100vh;position:fixed;top:0;left:0;overflow-y:auto;background:linear-gradient(180deg,#020617,#0f172a);color:#fff;padding:18px 14px;box-shadow:4px 0 24px rgba(0,0,0,.3);z-index:100;transition:transform .28s ease;transform:translateX(-100%)}
+        .sidebar.open{transform:translateX(0)}
+        .sidebar-close-btn{display:flex;align-items:center;gap:8px;padding:6px 10px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer;border-radius:8px;color:#94a3b8;font-size:12px;font-weight:600}
+        .sidebar-close-btn:hover{background:rgba(255,255,255,.06)}
+        .sidebar-close-btn .close-hint{margin-left:auto;font-size:9px;color:#64748b}
+        .brand{text-align:center;margin-bottom:12px}
+        .brand h1{font-size:17px;color:#fff;font-weight:800}
+        .brand p{color:#facc15;font-size:9px;font-weight:800;letter-spacing:1.4px;margin-top:3px}
+        .divider{height:1px;background:linear-gradient(90deg,transparent,#facc15,transparent);margin:10px 0}
+        .nav{display:grid;gap:4px}
+        .nav-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);color:#cbd5e1;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}
+        .nav-item:hover,.nav-item.active{background:rgba(250,204,21,.16);color:#facc15}
+        .status-card{margin-top:14px;padding:12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);text-align:center}
+        .status-card p{font-size:10px;color:#cbd5e1}
+        .status-card h3{margin:6px 0;font-size:14px;color:#22c55e}
+        .admin-card{margin-top:8px;padding:10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);text-align:center}
+        .admin-card strong{display:block;font-size:11px;color:#facc15}
+        .admin-card span{font-size:9px;color:#cbd5e1}
+
+        .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:98}
+        .sidebar-overlay.active{display:block}
+
+        /* ===== MAIN CONTENT ===== */
+        .main{flex:1;min-height:100vh;padding:16px 18px 40px calc(var(--vertical-bar-width) + 18px);width:100%;overflow-x:hidden;transition:padding-left .28s ease}
+        .main.sidebar-open{padding-left:calc(var(--sidebar-width) + 18px)}
+
+        .breathing-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.6);animation:pulseDot 2s ease-in-out infinite}
+        @keyframes pulseDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.22);opacity:.8}}
+
+        .hero{background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,.06);padding:16px 20px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+        .hero h1{font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px;color:#0f172a}
+        .hero p{color:#475569;font-size:12px;margin-top:3px}
+        .time-box{padding:7px 12px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;font-weight:700;font-size:11px;color:#0f172a}
+
+        .section-nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;padding:8px 12px;background:#fff;border-radius:12px;border:1px solid #e2e8f0}
+        .section-nav a{color:#475569;text-decoration:none;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f8fafc}
+        .section-nav a:hover{background:#0f172a;color:#facc15}
+
+        /* ===== CONTROLS BAR ===== */
+        .controls-bar{background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,.05);padding:12px 16px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;border:1px solid #f1f5f9}
+        .controls-bar label{font-size:12px;font-weight:700;color:#334155;display:inline-flex;align-items:center;gap:6px}
+        select,input{background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px;font-size:12px;color:#0f172a;font-weight:600}
+        select:focus,input:focus{outline:none;border-color:#0f172a}
+
+        .btn{padding:7px 14px;border:none;border-radius:9px;font-weight:700;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform .12s,background .15s}
+        .btn:active{transform:scale(.97)}
+        .btn-primary{background:#0f172a;color:#fff}
+        .btn-primary:hover{background:#1e293b}
+        .btn-gold{background:#facc15;color:#0f172a}
+        .btn-gold:hover{background:#eab308}
+        .btn-resolve{background:#16a34a;color:#fff;padding:5px 10px;font-size:11px;border-radius:7px}
+        .btn-resolve:hover{background:#15803d}
+        .btn-outline{background:#fff;color:#0f172a;border:1px solid #cbd5e1}
+        .btn-outline:hover{background:#f1f5f9}
+
+        /* ===== KPIS ===== */
+        .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:14px}
+        .kpi{background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,.05);padding:12px 14px;border:1px solid #f1f5f9}
+        .kpi.dark{background:#0f172a;color:#fff;border-color:#0f172a}
+        .kpi.dark .label,.kpi.dark p{color:#cbd5e1}
+        .label{color:#64748b;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+        .value{font-size:18px;font-weight:900;color:#0f172a}
+        .kpi.dark .value{color:#facc15}
+        .kpi p{font-size:10px;color:#94a3b8;margin-top:3px}
+
+        /* ===== SECTIONS & PANELS ===== */
+        .section-block{margin-bottom:18px}
+        .section-title{color:#0f172a;font-size:16px;font-weight:800;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #facc15;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+        .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+        @media (max-width:960px){.grid-2{grid-template-columns:1fr}}
+
+        .panel{background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,.05);overflow:hidden;border:1px solid #f1f5f9}
+        .panel-head{padding:11px 16px;border-bottom:1px solid #f1f5f9;font-size:14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+        .badge{font-size:10px;font-weight:700;color:#0f172a;background:#fef08a;padding:2px 9px;border-radius:999px}
+        .panel-body{padding:12px 16px;overflow-x:auto}
+
+        /* ===== TABLES & PILLS ===== */
+        table{width:100%;border-collapse:collapse;font-size:12px}
+        th,td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
+        th{background:#f8fafc;color:#334155;font-weight:700;white-space:nowrap}
+        tr:hover td{background:#f8fafc}
+        pre{background:#0f172a;color:#e2e8f0;padding:6px 8px;border-radius:6px;font-size:11px;white-space:pre-wrap;word-break:break-all;max-width:340px}
+
+        .pill{padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;display:inline-block;white-space:nowrap}
+        .pill.green{background:#dcfce7;color:#166534}
+        .pill.yellow{background:#fef3c7;color:#92400e}
+        .pill.red{background:#fee2e2;color:#991b1b}
+        .pill.navy{background:#e0e7ff;color:#1e3a8a}
+
+        .param-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:8px}
+        .param-item{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;font-size:11px}
+        .param-item strong{display:block;color:#0f172a;font-size:11px;margin-bottom:2px}
+        .param-item span{color:#475569}
+
+        /* ===== LOG TERMINAL ===== */
+        .log-container{background:#0f172a;color:#cbd5e1;padding:12px 14px;border-radius:10px;font-family:'Courier New',Consolas,monospace;font-size:11.5px;line-height:1.55;min-height:240px;max-height:440px;overflow-y:auto;white-space:pre-wrap;border:1px solid #1e293b}
+
+        .footer{text-align:center;color:#64748b;font-size:11px;padding:18px 10px 8px}
+
+        @media (max-width:767px){
+            .main{padding:10px 10px 36px calc(var(--vertical-bar-width) + 10px)}
+            .main.sidebar-open{padding-left:10px}
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <div class="vertical-bar" id="verticalBar">
+        <div class="vlogo">PC</div>
+        <div class="vbrand-text">PULSE CENTINEL QC</div>
+        <div class="vstatus-dot" id="vStatusDot"></div>
+        <button class="vbar-hamburger" onclick="openSidebar()" aria-label="Open menu">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-close-btn" onclick="closeSidebar()">
+            <span>☰ Menu</span>
+            <span class="close-hint">close</span>
+        </div>
+        <div class="brand">
+            <h1>Pulse Centinel QC</h1>
+            <p>FULL HD · PCR · MCR · TX</p>
+        </div>
+        <div class="divider"></div>
+        <div class="nav">
+            <a class="nav-item active" href="#sec-stages" onclick="closeSidebar()">Dual-Stage Specs</a>
+            <a class="nav-item" href="#sec-channels" onclick="closeSidebar()">Channels &amp; TX Headroom</a>
+            <a class="nav-item" href="#sec-incidents" onclick="closeSidebar()">Incidents &amp; Analyzer</a>
+            <a class="nav-item" href="#sec-log" onclick="closeSidebar()">Correction Evaluation Log</a>
+            <a class="nav-item" href="#sec-quarantine" onclick="closeSidebar()">Quarantine Inspection</a>
+        </div>
+        <div class="status-card">
+            <p>STANDARD PROFILE</p>
+            <h3>FULL HD</h3>
+            <p>1080p · 25fps · -24.0 LKFS</p>
+        </div>
+        <div class="admin-card">
+            <strong>Pulse Centinel QC</strong>
+            <span>Stage 1 Mezzanine + Stage 2 HEVC TX</span>
+        </div>
+    </aside>
+
+    <main class="main" id="mainContent">
+        <section class="hero">
+            <div>
+                <h1><span class="breathing-dot"></span> Pulse Centinel QC — Full HD Profile</h1>
+                <p>Stage 1: NLE → PCR &amp; MCR Placeholder Folder (ProRes 422 HQ Mezzanine) · Stage 2: MCR → Transmission Playback (H.265/HEVC 10,000 kbps · -24.0 LKFS)</p>
+            </div>
+            <div class="time-box" id="clockBox">Loading clock...</div>
+        </section>
+
+        <div class="section-nav">
+            <a href="#sec-stages">1. Stage 1 (Production) &amp; 2 Specs</a>
+            <a href="#sec-channels">2. Channels &amp; Bandwidth</a>
+            <a href="#sec-incidents">3. Incidents &amp; Resolve Analyzer</a>
+            <a href="#sec-log">4. Correction Log</a>
+            <a href="#sec-quarantine">5. Quarantine</a>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="controls-bar">
+            <button class="btn btn-gold" onclick="simulateBatch()">Simulate Batch</button>
+            <button class="btn btn-primary" onclick="runAnalysis()">Run QC Analysis</button>
+            <label>Stage
+                <select id="stageFilter" onchange="renderAll()">
+                    <option value="ALL">All Stages</option>
+                    <option value="STAGE_1_NLE_PCR_MCR">Stage 1: NLE → PCR/MCR (Mezzanine)</option>
+                    <option value="STAGE_2_MCR_TX">Stage 2: MCR → Transmission (HEVC TX)</option>
+                </select>
+            </label>
+            <label>Severity
+                <select id="severityFilter" onchange="renderAll()">
+                    <option value="ALL">All</option>
+                    <option value="CRITICAL">CRITICAL</option>
+                    <option value="HIGH">HIGH</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="LOW">LOW</option>
+                </select>
+            </label>
+            <label>
+                <input type="checkbox" id="autoRefreshCb" onchange="toggleRefresh()"> Auto-refresh (10s)
+            </label>
+            <span id="refreshState" style="font-size:11px;color:#64748b;font-weight:700;">Off</span>
+        </div>
+
+        <!-- KPIs -->
+        <section class="kpis">
+            <div class="kpi dark"><div class="label">Events</div><div class="value" id="kpiEvents">0</div><p>Total ingested events</p></div>
+            <div class="kpi"><div class="label">Quarantined</div><div class="value" id="kpiQuarantined">0</div><p>Malformed / invalid payloads</p></div>
+            <div class="kpi"><div class="label">Open Incidents</div><div class="value" id="kpiOpen">0</div><p> spec / bandwidth mismatches</p></div>
+            <div class="kpi"><div class="label">Resolved</div><div class="value" id="kpiResolved">0</div><p>Evaluated &amp; resolved</p></div>
+            <div class="kpi"><div class="label">TX Bandwidth Cap</div><div class="value" id="kpiTxBw">20,000 kbps</div><p>20.00 Mbps mux ceiling</p></div>
+        </section>
+
+        <!-- SECTION 1: FULL HD STAGE 1 & STAGE 2 TARGETS -->
+        <section class="section-block" id="sec-stages">
+            <div class="section-title">
+                <span>Full HD (1920×1080p) Dual-Stage Reference Standards</span>
+                <span class="badge">Stage 1 Mezzanine + Stage 2 HEVC Transmission &amp; Bandwidth</span>
+            </div>
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-head">
+                        <span>Stage 1: NLE → PCR &amp; MCR Placeholder Folder</span>
+                        <span class="pill navy">Full HD Mezzanine</span>
+                    </div>
+                    <div class="panel-body">
+                        <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                            <label style="font-size:11px;font-weight:700;">Placeholder Folder:
+                                <input id="placeholderDir" type="text" value="D:\Pulse Centinal\placeholder_pcr_mcr" style="width:245px;">
+                            </label>
+                            <button class="btn btn-outline" onclick="evaluateDualStages()">Scan &amp; Compare</button>
+                        </div>
+                        <div class="param-grid">
+                            <div class="param-item"><strong>Video Codec &amp; Bitrate</strong><span>Apple ProRes 422 HQ · 220,000 kbps (220 Mbps)</span></div>
+                            <div class="param-item"><strong>Resolution &amp; Frame Rate</strong><span>1920×1080p · 25.00 fps (Progressive)</span></div>
+                            <div class="param-item"><strong>Color Sample &amp; Tone</strong><span>4:2:2 10-bit · Rec. 709 (TV 64–940)</span></div>
+                            <div class="param-item"><strong>Audio &amp; Loudness</strong><span>LPCM 48.0 kHz / 24-bit · -24.0 LKFS (-2.0 dBTP)</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <span>Stage 2: MCR → Transmission Playback</span>
+                        <span class="pill yellow">Full HD HEVC TX</span>
+                    </div>
+                    <div class="panel-body">
+                        <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                            <label style="font-size:11px;font-weight:700;">TX Bandwidth Cap (kbps):
+                                <input id="txBandwidthCap" type="number" value="20000" min="2000" step="250" style="width:110px;" onchange="updateTxBwKpi();evaluateDualStages()">
+                            </label>
+                            <label style="font-size:11px;font-weight:700;">Max A/V Drift (ms):
+                                <input id="maxDriftMs" type="number" value="15" min="1" step="1" style="width:75px;" onchange="evaluateDualStages()">
+                            </label>
+                        </div>
+                        <div class="param-grid">
+                            <div class="param-item"><strong>Video Codec &amp; Bitrate</strong><span>H.265 (HEVC) · 10,000 kbps (1080p Full HD)</span></div>
+                            <div class="param-item"><strong>Frame Rate &amp; Color</strong><span>25.00 fps · 4:2:2 8-bit · Rec. 709</span></div>
+                            <div class="param-item"><strong>Audio &amp; Loudness</strong><span>AAC-LC / AC-3 · 48.0 kHz · 192–384 kbps · -24.0 LKFS</span></div>
+                            <div class="param-item"><strong>TX Bandwidth &amp; Headroom</strong><span>Video + Audio + 8% TS Overhead vs. Cap</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: CHANNELS -->
+        <section class="section-block" id="sec-channels">
+            <div class="section-title">
+                <span>Channels Telemetry &amp; Transmission Bandwidth Headroom</span>
+                <span class="badge" id="channelCountBadge">0 Channels</span>
+            </div>
+            <div class="panel">
+                <div class="panel-body">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Channel</th>
+                                <th>Events</th>
+                                <th>Video Bitrate (kbps)</th>
+                                <th>Est. TX BW (kbps / Mbps)</th>
+                                <th>TX Headroom</th>
+                                <th>Rebuffer</th>
+                                <th>Err %</th>
+                                <th>LKFS / LUFS</th>
+                                <th>Drift ms</th>
+                                <th>Viewers</th>
+                            </tr>
+                        </thead>
+                        <tbody id="channelsBody">
+                            <tr><td colspan="10">Loading channels...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: INCIDENTS -->
+        <section class="section-block" id="sec-incidents">
+            <div class="section-title">
+                <span>Incidents &amp; Exact Parameter Analyzer</span>
+                <span class="badge">Click Resolve to Evaluate Exact Full HD &amp; Bandwidth Deltas</span>
+            </div>
+            <div class="panel">
+                <div class="panel-body">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Incident ID</th>
+                                <th>Stage</th>
+                                <th>Channel</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Detected Mismatch</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="incidentsBody">
+                            <tr><td colspan="7">No incidents loaded yet. Click Simulate Batch or Run QC Analysis.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: PARAMETER CORRECTION EVALUATION LOG -->
+        <section class="section-block" id="sec-log">
+            <div class="section-title">
+                <span>Parameter Correction Evaluation Log</span>
+                <span class="badge">Video · Audio · Transmission Bandwidth &amp; Headroom Deltas</span>
+            </div>
+            <div class="panel">
+                <div class="panel-head">
+                    <span>Resolve Evaluation Output</span>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="btn btn-outline" onclick="printEvalLog()">Print Log</button>
+                        <button class="btn btn-outline" onclick="downloadEvalLog()">Download TXT</button>
+                        <button class="btn btn-outline" onclick="clearEvalLog()">Clear Log</button>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <div class="log-container" id="evalLogContainer">[Pulse Centinel QC] Full HD Profile loaded. Click "Resolve &amp; Analyze" on any incident to generate exact numeric corrections.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: QUARANTINE INSPECTION -->
+        <section class="section-block" id="sec-quarantine">
+            <div class="section-title">
+                <span>Quarantine Inspection</span>
+                <span class="badge">raw_payload Fallback Parser Active</span>
+            </div>
+            <div class="panel">
+                <div class="panel-body">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Timestamp</th>
+                                <th>Channel</th>
+                                <th>Reason</th>
+                                <th>Payload</th>
+                            </tr>
+                        </thead>
+                        <tbody id="quarBody">
+                            <tr><td colspan="5">Loading quarantine...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <div class="footer">Pulse Centinel QC · Full HD (1080p) Dual-Stage PCR/MCR &amp; HEVC Transmission Analyzer</div>
+    </main>
+</div>
+
+<script>
+let refreshTimer = null;
+let stateChannels = [];
+let stateQuarantine = [];
+let stateIncidents = [];
+let evalLogText = '[Pulse Centinel QC] Full HD Parameter Correction Evaluation Log initialized.\n';
+
+// Stage 1 (NLE -> PCR & MCR Placeholder Folder: Full HD Mezzanine)
+const STAGE1_TARGETS = {
+    label: 'Stage 1: NLE → PCR/MCR (Full HD Mezzanine)',
+    resolution: '1920x1080p',
+    videoCodec: 'Apple ProRes 422 HQ',
+    videoBitrateKbps: 220000.0,
+    videoFrameRateFps: 25.0,
+    colorSampling: '4:2:2 10-bit',
+    colorTone: 'Rec. 709 (Studio TV 64-940)',
+    audioCodec: 'LPCM (Uncompressed 24-bit WAV/MOV)',
+    audioSampleRateKhz: 48.0,
+    audioBitrateMinKbps: 1536.0,
+    audioBitrateMaxKbps: 2304.0,
+    audioBitrateTargetKbps: 2304.0,
+    audioLkfs: -24.0,
+    truePeakMaxDbtp: -2.0,
+    errPctMax: 0.40
+};
+
+// Stage 2 (MCR -> Transmission Playback: Full HD HEVC TX)
+const STAGE2_TARGETS = {
+    label: 'Stage 2: MCR → Transmission (Full HD HEVC TX)',
+    resolution: '1920x1080p',
+    videoCodec: 'H.265 (HEVC)',
+    videoBitrateKbps: 10000.0,
+    videoFrameRateFps: 25.0,
+    colorSampling: '4:2:2 8-bit',
+    colorTone: 'Rec. 709 (TV 16-235)',
+    audioCodec: 'AAC-LC / AC-3',
+    audioSampleRateKhz: 48.0,
+    audioBitrateMinKbps: 192.0,
+    audioBitrateMaxKbps: 384.0,
+    audioBitrateTargetKbps: 256.0,
+    audioLkfs: -24.0,
+    truePeakMaxDbtp: -2.0,
+    rebufferMax: 0.03,
+    muxOverheadRatio: 1.08
+};
+
+function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('mainContent').classList.add('sidebar-open');
+    document.getElementById('verticalBar').classList.add('hidden');
+    if (window.innerWidth <= 768) document.getElementById('sidebarOverlay').classList.add('active');
+}
+
+function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('mainContent').classList.remove('sidebar-open');
+    document.getElementById('verticalBar').classList.remove('hidden');
+    document.getElementById('sidebarOverlay').classList.remove('active');
+}
+
+function updateClock() {
+    const el = document.getElementById('clockBox');
+    if (el) el.textContent = new Date().toLocaleString();
+}
+
+function updateTxBwKpi() {
+    const cap = Number(document.getElementById('txBandwidthCap')?.value || 12000);
+    const el = document.getElementById('kpiTxBw');
+    if (el) el.textContent = `${cap.toLocaleString()} kbps (${(cap / 1000).toFixed(2)} Mbps)`;
+}
+
+function parseRawPayload(raw) {
+    if (!raw) return {};
+    if (typeof raw === 'object') return raw;
+    try { return JSON.parse(raw); } catch (_) { return {}; }
+}
+
+function deriveQuarantineReasons(r, p) {
+    const reasons = [];
+    if (typeof p.bitrate_kbps === 'number' && p.bitrate_kbps < 0) reasons.push('negative bitrate');
+    if (typeof p.delivered_frames === 'number' && typeof p.source_frames === 'number' && p.delivered_frames > p.source_frames) {
+        reasons.push('delivered>source frames');
+    }
+    if (r.reason && String(r.reason).trim()) return String(r.reason).trim();
+    return reasons.length ? reasons.join(', ') : 'schema/validation mismatch';
+}
+
+function computeTxBandwidthKbps(videoBitrateKbps, audioBitrateKbps) {
+    const v = Number(videoBitrateKbps || 0);
+    const a = Number(audioBitrateKbps || STAGE2_TARGETS.audioBitrateTargetKbps);
+    return Math.round((v + a) * STAGE2_TARGETS.muxOverheadRatio * 10) / 10;
+}
+
+function buildStageIncidentsFromTelemetry() {
+    const txCap = Number(document.getElementById('txBandwidthCap')?.value || 20000);
+    const maxDrift = Number(document.getElementById('maxDriftMs')?.value || 15);
+    const folder = document.getElementById('placeholderDir')?.value || 'PCR_MCR_PLACEHOLDER';
+    const generated = [];
+
+    stateChannels.forEach((ch, idx) => {
+        const chId = ch.channel_id || ch.channel || `CH-${idx + 1}`;
+        const vBitrate = Number(ch.bitrate_kbps ?? ch.bitrate ?? 0);
+        const lkfs = Number(ch.lkfs ?? ch.lufs ?? -24.0);
+        const drift = Number(ch.drift_ms ?? ch.drift ?? 0);
+        const rebuf = Number(ch.rebuffer ?? 0);
+        const errPct = Number(ch.err_pct ?? ch.error_rate ?? 0);
+        const aBitrateS2 = Number(ch.audio_bitrate_kbps || STAGE2_TARGETS.audioBitrateTargetKbps);
+        const txBw = computeTxBandwidthKbps(vBitrate, aBitrateS2);
+
+        // Stage 1: NLE -> PCR & MCR placeholder folder vs Mezzanine spec
+        const s1Issues = [];
+        const s1MezzBitrate = Number(ch.mezzanine_bitrate_kbps || vBitrate);
+        if (s1MezzBitrate > 0 && Math.abs(s1MezzBitrate - STAGE1_TARGETS.videoBitrateKbps) > 5000) {
+            s1Issues.push(`Mezzanine bitrate ${s1MezzBitrate} vs ${STAGE1_TARGETS.videoBitrateKbps} kbps`);
+        }
+        if (Math.abs(lkfs - STAGE1_TARGETS.audioLkfs) > 1.0) {
+            s1Issues.push(`Loudness ${lkfs} vs ${STAGE1_TARGETS.audioLkfs} LKFS`);
+        }
+        if (errPct > STAGE1_TARGETS.errPctMax) {
+            s1Issues.push(`Packet/Frame Err ${errPct}% > ${STAGE1_TARGETS.errPctMax}%`);
+        }
+
+        if (s1Issues.length) {
+            generated.push({
+                id: `INC-S1-${chId}`,
+                stage: 'STAGE_1_NLE_PCR_MCR',
+                stageLabel: 'Stage 1: NLE → PCR/MCR',
+                channel_id: chId,
+                severity: errPct > 0.42 || Math.abs(lkfs - STAGE1_TARGETS.audioLkfs) > 4 ? 'HIGH' : 'MEDIUM',
+                status: 'OPEN',
+                reason: `${s1Issues.join(' | ')} (Folder: ${folder})`,
+                snapshot: {
+                    stage: 'STAGE_1_NLE_PCR_MCR',
+                    channel_id: chId,
+                    video_codec_current: ch.mezzanine_codec || 'H.264 / Non-ProRes Export',
+                    video_bitrate_kbps: s1MezzBitrate,
+                    video_fps: Number(ch.fps || 24.5),
+                    color_sampling: ch.mezzanine_color_sampling || '4:2:0 8-bit',
+                    color_tone: ch.color_tone || 'Rec. 709',
+                    audio_codec_current: ch.mezzanine_audio_codec || 'AAC-LC (Compressed)',
+                    audio_sample_rate_khz: Number(ch.audio_sample_rate_khz || 44.1),
+                    audio_bitrate_kbps: Number(ch.mezzanine_audio_bitrate_kbps || 320),
+                    audio_lkfs: lkfs,
+                    drift_ms: drift,
+                    tx_bandwidth_kbps: txBw,
+                    tx_bandwidth_cap_kbps: txCap
+                }
+            });
+        }
+
+        // Stage 2: MCR -> Transmission Playback vs Full HD HEVC Spec + TX Bandwidth
+        const s2Issues = [];
+        if (vBitrate > 0 && Math.abs(vBitrate - STAGE2_TARGETS.videoBitrateKbps) > 500) {
+            s2Issues.push(`TX Video ${vBitrate} vs ${STAGE2_TARGETS.videoBitrateKbps} kbps`);
+        }
+        if (Math.abs(lkfs - STAGE2_TARGETS.audioLkfs) > 1.0) {
+            s2Issues.push(`TX Loudness ${lkfs} vs ${STAGE2_TARGETS.audioLkfs} LKFS`);
+        }
+        if (Math.abs(drift) > maxDrift) {
+            s2Issues.push(`A/V Drift ${drift}ms > ${maxDrift}ms`);
+        }
+        if (rebuf > STAGE2_TARGETS.rebufferMax) {
+            s2Issues.push(`Rebuffer ${rebuf} > ${STAGE2_TARGETS.rebufferMax}`);
+        }
+        if (txBw > txCap) {
+            s2Issues.push(`TX BW ${txBw} > ${txCap} kbps Cap`);
+        }
+
+        if (s2Issues.length) {
+            generated.push({
+                id: `INC-S2-${chId}`,
+                stage: 'STAGE_2_MCR_TX',
+                stageLabel: 'Stage 2: MCR → Transmission',
+                channel_id: chId,
+                severity: Math.abs(drift) > 25 || rebuf > 0.035 || txBw > txCap ? 'CRITICAL' : 'HIGH',
+                status: 'OPEN',
+                reason: s2Issues.join(' | '),
+                snapshot: {
+                    stage: 'STAGE_2_MCR_TX',
+                    channel_id: chId,
+                    video_codec_current: ch.video_codec || 'H.264/AVC High@L4.1',
+                    video_bitrate_kbps: vBitrate,
+                    video_fps: Number(ch.fps || 25.0),
+                    color_sampling: ch.color_sampling || '4:2:0 8-bit',
+                    color_tone: ch.color_tone || 'Rec. 709',
+                    audio_codec_current: ch.audio_codec || 'AAC-LC',
+                    audio_sample_rate_khz: Number(ch.audio_sample_rate_khz || 48.0),
+                    audio_bitrate_kbps: aBitrateS2,
+                    audio_lkfs: lkfs,
+                    drift_ms: drift,
+                    tx_bandwidth_kbps: txBw,
+                    tx_bandwidth_cap_kbps: txCap
+                }
+            });
+        }
+    });
+
+    return generated;
+}
+
+function formatSigned(num, unit, decimals = 2) {
+    const n = Number(num || 0);
+    const sign = n > 0 ? '+' : '';
+    return `${sign}${n.toFixed(decimals)} ${unit}`;
+}
+
+function analyzeIncidentParameters(inc) {
+    const s = inc.snapshot || {};
+    const isStage1 = inc.stage === 'STAGE_1_NLE_PCR_MCR';
+    const spec = isStage1 ? STAGE1_TARGETS : STAGE2_TARGETS;
+    const txCapKbps = Number(s.tx_bandwidth_cap_kbps || document.getElementById('txBandwidthCap')?.value || 20000);
+    const txCapMbps = txCapKbps / 1000;
+    const maxDrift = Number(document.getElementById('maxDriftMs')?.value || 15);
+
+    const curVBitrate = Number(s.video_bitrate_kbps || 0);
+    const deltaVBitrate = Math.round((spec.videoBitrateKbps - curVBitrate) * 10) / 10;
+    const deltaVBitrateMbps = Math.round((deltaVBitrate / 1000) * 1000) / 1000;
+
+    const curFps = Number(s.video_fps || 25.0);
+    const deltaFps = Math.round((spec.videoFrameRateFps - curFps) * 100) / 100;
+
+    const curSampleKhz = Number(s.audio_sample_rate_khz || 48.0);
+    const deltaSampleKhz = Math.round((spec.audioSampleRateKhz - curSampleKhz) * 10) / 10;
+
+    const curABitrate = Number(s.audio_bitrate_kbps || spec.audioBitrateTargetKbps);
+    const deltaABitrate = Math.round((spec.audioBitrateTargetKbps - curABitrate) * 10) / 10;
+    const aRangeNote = `${spec.audioBitrateMinKbps}–${spec.audioBitrateMaxKbps} kbps`;
+
+    const curLkfs = Number(s.audio_lkfs ?? -24.0);
+    const deltaLkfs = Math.round((spec.audioLkfs - curLkfs) * 100) / 100;
+
+    const curDrift = Number(s.drift_ms || 0);
+    const deltaDriftMs = Math.abs(curDrift) > maxDrift
+        ? Math.round((-curDrift) * 10) / 10
+        : 0.0;
+
+    // Transmission Bandwidth & Headroom evaluation (Stage 2 target: 10,000 kbps video + 256 kbps audio + 8% mux overhead = 11,076.5 kbps)
+    const targetTxBwKbps = computeTxBandwidthKbps(STAGE2_TARGETS.videoBitrateKbps, STAGE2_TARGETS.audioBitrateTargetKbps);
+    const targetTxBwMbps = targetTxBwKbps / 1000;
+    const curTxBwKbps = Number(s.tx_bandwidth_kbps || computeTxBandwidthKbps(curVBitrate, curABitrate));
+    const curTxBwMbps = curTxBwKbps / 1000;
+    const deltaTxBwKbps = Math.round((targetTxBwKbps - curTxBwKbps) * 10) / 10;
+    const deltaTxBwMbps = Math.round((deltaTxBwKbps / 1000) * 1000) / 1000;
+
+    const curHeadroomKbps = Math.round((txCapKbps - curTxBwKbps) * 10) / 10;
+    const targetHeadroomKbps = Math.round((txCapKbps - targetTxBwKbps) * 10) / 10;
+    const targetHeadroomMbps = targetHeadroomKbps / 1000;
+    const headroomStatus = targetHeadroomKbps >= 0
+        ? `PASS (+${targetHeadroomKbps.toFixed(1)} kbps / +${targetHeadroomMbps.toFixed(3)} Mbps free headroom under ${txCapMbps.toFixed(2)} Mbps cap)`
+        : `CAP EXCEEDED (${targetHeadroomKbps.toFixed(1)} kbps / ${targetHeadroomMbps.toFixed(3)} Mbps over ${txCapMbps.toFixed(2)} Mbps cap — raise cap or lower video bitrate)`;
+
+    const lines = [
+        `============================================================================`,
+        `[FULL HD PARAMETER CORRECTION EVALUATION] ${new Date().toISOString()}`,
+        `Incident ID : ${inc.id} | ${spec.label} | Channel: ${inc.channel_id}`,
+        `Trigger     : ${inc.reason}`,
+        `----------------------------------------------------------------------------`,
+        `VIDEO PARAMETERS (1920x1080p Full HD):`,
+        `  • Video Codec       : ${s.video_codec_current || 'Unknown'}  -->  Target: ${spec.videoCodec}`,
+        `  • Video Bitrate     : ${curVBitrate.toFixed(1)} kbps  -->  Target: ${spec.videoBitrateKbps.toFixed(1)} kbps  | Correction: ${formatSigned(deltaVBitrate, 'kbps', 1)} (${formatSigned(deltaVBitrateMbps, 'Mbps', 3)})`,
+        `  • Video Frame Rate  : ${curFps.toFixed(2)} fps   -->  Target: ${spec.videoFrameRateFps.toFixed(2)} fps   | Correction: ${formatSigned(deltaFps, 'fps', 2)}`,
+        `  • Video Color Sample: ${s.color_sampling || '4:2:0 8-bit'}  -->  Target: ${spec.colorSampling}`,
+        `  • Color Tone        : ${s.color_tone || 'Rec. 709'}      -->  Target: ${spec.colorTone}`,
+        `AUDIO PARAMETERS (Loudness & Elementary Stream):`,
+        `  • Audio Codec       : ${s.audio_codec_current || 'Unknown'}  -->  Target: ${spec.audioCodec}`,
+        `  • Audio Sample Rate : ${curSampleKhz.toFixed(1)} kHz     -->  Target: ${spec.audioSampleRateKhz.toFixed(1)} kHz     | Correction: ${formatSigned(deltaSampleKhz, 'kHz', 1)}`,
+        `  • Audio Bitrate     : ${curABitrate.toFixed(1)} kbps   -->  Target: ${spec.audioBitrateTargetKbps.toFixed(1)} kbps (Spec: ${aRangeNote}) | Correction: ${formatSigned(deltaABitrate, 'kbps', 1)}`,
+        `  • Audio Loudness    : ${curLkfs.toFixed(2)} LKFS    -->  Target: ${spec.audioLkfs.toFixed(2)} LKFS (Peak <= ${spec.truePeakMaxDbtp} dBTP) | Correction: ${formatSigned(deltaLkfs, 'LKFS / dB', 2)}`,
+        `  • A/V Sync Drift    : ${curDrift.toFixed(1)} ms       -->  Target: 0.0 ms (Max ±${maxDrift} ms) | Correction: ${formatSigned(deltaDriftMs, 'ms', 1)}`,
+        `TRANSMISSION BANDWIDTH & HEADROOM (Stage 2 MCR -> TX):`,
+        `  • Current TX Load   : ${curTxBwKbps.toFixed(1)} kbps (${curTxBwMbps.toFixed(3)} Mbps) | Current Headroom: ${formatSigned(curHeadroomKbps, 'kbps', 1)}`,
+        `  • Target TX Load    : ${targetTxBwKbps.toFixed(1)} kbps (${targetTxBwMbps.toFixed(3)} Mbps) | TX Delta: ${formatSigned(deltaTxBwKbps, 'kbps', 1)} (${formatSigned(deltaTxBwMbps, 'Mbps', 3)})`,
+        `  • TX Bandwidth Cap  : ${txCapKbps.toFixed(1)} kbps (${txCapMbps.toFixed(2)} Mbps) | Headroom Check: ${headroomStatus}`,
+        `============================================================================`
+    ];
+    return lines.join('\n');
+}
+
+function appendEvalLog(block) {
+    evalLogText += (evalLogText ? '\n' : '') + block + '\n';
+    const box = document.getElementById('evalLogContainer');
+    if (box) {
+        box.textContent = evalLogText;
+        box.scrollTop = box.scrollHeight;
+    }
+}
+
+function printEvalLog() {
+    const w = window.open('', '_blank');
+    w.document.write(`<pre style="font-family:monospace;padding:16px;background:#0f172a;color:#e2e8f0;">${evalLogText.replace(/</g, '&lt;')}</pre>`);
+    w.document.close();
+    setTimeout(() => w.print(), 300);
+}
+
+function downloadEvalLog() {
+    const blob = new Blob([evalLogText], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `pulse_centinel_fhd_eval_${new Date().toISOString().slice(0, 10)}.txt`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
+function clearEvalLog() {
+    evalLogText = '[Pulse Centinel QC] Log cleared.\n';
+    const box = document.getElementById('evalLogContainer');
+    if (box) box.textContent = evalLogText;
+}
+
+function evaluateDualStages() {
+    const stageFilter = document.getElementById('stageFilter')?.value || 'ALL';
+    const sevFilter = document.getElementById('severityFilter')?.value || 'ALL';
+    const computed = buildStageIncidentsFromTelemetry();
+
+    const filtered = computed.filter(item => {
+        if (stageFilter !== 'ALL' && item.stage !== stageFilter) return false;
+        if (sevFilter !== 'ALL' && item.severity !== sevFilter) return false;
+        return true;
+    });
+
+    stateIncidents = filtered;
+    renderIncidents();
+    updateKpis();
+}
+
+function renderChannels() {
+    const tb = document.getElementById('channelsBody');
+    const badge = document.getElementById('channelCountBadge');
+    const txCap = Number(document.getElementById('txBandwidthCap')?.value || 12000);
+    if (!tb) return;
+    if (badge) badge.textContent = `${stateChannels.length} Channels`;
+
+    if (!stateChannels.length) {
+        tb.innerHTML = '<tr><td colspan="10">No channel telemetry available. Click Simulate Batch.</td></tr>';
+        return;
+    }
+
+    tb.innerHTML = stateChannels.map((ch, i) => {
+        const name = ch.channel_id || ch.channel || `CH-${i + 1}`;
+        const events = ch.events ?? ch.event_count ?? 0;
+        const bitrate = Number(ch.bitrate_kbps ?? ch.bitrate ?? 0);
+        const txBw = computeTxBandwidthKbps(bitrate, STAGE2_TARGETS.audioBitrateTargetKbps);
+        const txBwMbps = (txBw / 1000).toFixed(2);
+        const headroom = Math.round((txCap - txBw) * 10) / 10;
+        const hrPill = headroom >= 0
+            ? `<span class="pill green">+${headroom} kbps</span>`
+            : `<span class="pill red">${headroom} kbps</span>`;
+        const rebuf = ch.rebuffer ?? 0;
+        const errPct = ch.err_pct ?? ch.error_rate ?? 0;
+        const lkfs = ch.lkfs ?? ch.lufs ?? '-';
+        const drift = ch.drift_ms ?? ch.drift ?? '-';
+        const viewers = ch.viewers ?? 0;
+        return `<tr>
+            <td><b>${name}</b></td>
+            <td>${events}</td>
+            <td>${bitrate}</td>
+            <td><b>${txBw} kbps</b> (${txBwMbps} Mbps)</td>
+            <td>${hrPill}</td>
+            <td>${rebuf}</td>
+            <td>${errPct}</td>
+            <td>${lkfs}</td>
+            <td>${drift}</td>
+            <td>${viewers}</td>
+        </tr>`;
+    }).join('');
+}
+
+function renderIncidents() {
+    const tb = document.getElementById('incidentsBody');
+    if (!tb) return;
+    if (!stateIncidents.length) {
+        tb.innerHTML = '<tr><td colspan="7">No open incidents for the selected Stage/Severity filter.</td></tr>';
+        return;
+    }
+
+    tb.innerHTML = stateIncidents.map(inc => {
+        const sevClass = inc.severity === 'CRITICAL' || inc.severity === 'HIGH' ? 'red' : 'yellow';
+        const stClass = inc.status === 'RESOLVED' ? 'green' : 'yellow';
+        const actionBtn = inc.status === 'RESOLVED'
+            ? `<span class="pill green">Evaluated &amp; Resolved</span>`
+            : `<button class="btn btn-resolve" onclick="resolveAndAnalyze('${inc.id}')">Resolve &amp; Analyze</button>`;
+        return `<tr>
+            <td><b>${inc.id}</b></td>
+            <td><span class="pill navy">${inc.stageLabel || inc.stage}</span></td>
+            <td><b>${inc.channel_id}</b></td>
+            <td><span class="pill ${sevClass}">${inc.severity}</span></td>
+            <td><span class="pill ${stClass}">${inc.status}</span></td>
+            <td>${inc.reason}</td>
+            <td>${actionBtn}</td>
+        </tr>`;
+    }).join('');
+}
+
+async function resolveAndAnalyze(id) {
+    const inc = stateIncidents.find(x => x.id === id);
+    if (!inc) return;
+
+    const report = analyzeIncidentParameters(inc);
+    appendEvalLog(report);
+    inc.status = 'RESOLVED';
+    renderIncidents();
+    updateKpis();
+
+    try {
+        await fetch(`/api/v1/incidents/${encodeURIComponent(id)}/resolve`, { method: 'POST' });
+    } catch (_) {}
+    document.getElementById('sec-log')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function renderQuarantine() {
+    const tb = document.getElementById('quarBody');
+    if (!tb) return;
+    if (!stateQuarantine.length) {
+        tb.innerHTML = '<tr><td colspan="5">No quarantined events</td></tr>';
+        return;
+    }
+
+    tb.innerHTML = stateQuarantine.map(r => {
+        const p = parseRawPayload(r.raw_payload);
+        const ts = r.event_ts || p.event_ts || '';
+        const ch = r.channel_id || p.channel_id || '';
+        const rsn = deriveQuarantineReasons(r, p);
+        const payloadStr = typeof r.raw_payload === 'string' ? r.raw_payload : JSON.stringify(p);
+        return `<tr>
+            <td><b>${r.quarantine_id || ''}</b></td>
+            <td>${ts}</td>
+            <td><b>${ch}</b></td>
+            <td><span class="pill red">${rsn}</span></td>
+            <td><pre>${payloadStr}</pre></td>
+        </tr>`;
+    }).join('');
+}
+
+function updateKpis() {
+    const totalEvents = stateChannels.reduce((acc, c) => acc + Number(c.events ?? c.event_count ?? 0), 0);
+    const openCount = stateIncidents.filter(i => i.status !== 'RESOLVED').length;
+    const resolvedCount = stateIncidents.filter(i => i.status === 'RESOLVED').length;
+
+    document.getElementById('kpiEvents').textContent = totalEvents;
+    document.getElementById('kpiQuarantined').textContent = stateQuarantine.length;
+    document.getElementById('kpiOpen').textContent = openCount;
+    document.getElementById('kpiResolved').textContent = resolvedCount;
+}
+
+function renderAll() {
+    renderChannels();
+    evaluateDualStages();
+    renderQuarantine();
+}
+
+async function loadTelemetry() {
+    try {
+        const [qRes, chRes] = await Promise.allSettled([
+            fetch('/api/v1/quarantine?limit=30'),
+            fetch('/api/v1/channels')
+        ]);
+
+        if (qRes.status === 'fulfilled' && qRes.value.ok) {
+            stateQuarantine = await qRes.value.json();
+        }
+        if (chRes.status === 'fulfilled' && chRes.value.ok) {
+            const chData = await chRes.value.json();
+            if (Array.isArray(chData) && chData.length) {
+                stateChannels = chData;
+            }
+        }
+    } catch (_) {}
+    renderAll();
+}
+
+async function simulateBatch() {
+    try {
+        await fetch('/api/v1/simulate?count=100&anomaly_rate=0.25&malformed_rate=0.05', { method: 'POST' });
+    } catch (_) {}
+    if (!stateChannels.length) {
+        stateChannels = [
+            { channel_id: 'CH-DRAMA-HD', events: 23, bitrate_kbps: 4364.2, rebuffer: 0.0148, err_pct: 0.393, lufs: -16.48, drift_ms: 10.8, viewers: 107569 },
+            { channel_id: 'CH-MUSIC-OTT', events: 22, bitrate_kbps: 4972.4, rebuffer: 0.0415, err_pct: 0.433, lufs: -18.42, drift_ms: 29.4, viewers: 112148 },
+            { channel_id: 'CH-NEWS-HD', events: 37, bitrate_kbps: 4458.5, rebuffer: 0.0218, err_pct: 0.337, lufs: -19.24, drift_ms: 19.8, viewers: 159170 },
+            { channel_id: 'CH-SPORTS-HD', events: 30, bitrate_kbps: 11450.0, rebuffer: 0.0166, err_pct: 0.417, lufs: -18.49, drift_ms: 16.7, viewers: 133246 }
+        ];
+    }
+    await loadTelemetry();
+}
+
+async function runAnalysis() {
+    try {
+        await fetch('/api/v1/analyze', { method: 'POST' });
+    } catch (_) {}
+    evaluateDualStages();
+}
+
+function toggleRefresh() {
+    const cb = document.getElementById('autoRefreshCb');
+    const lbl = document.getElementById('refreshState');
+    if (cb && cb.checked) {
+        if (lbl) lbl.textContent = 'On (10s)';
+        refreshTimer = setInterval(loadTelemetry, 10000);
+    } else {
+        if (lbl) lbl.textContent = 'Off';
+        if (refreshTimer) clearInterval(refreshTimer);
+        refreshTimer = null;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    updateClock();
+    setInterval(updateClock, 1000);
+    updateTxBwKpi();
+    loadTelemetry();
+});
+</script>
+</body>
+</html>
